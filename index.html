@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Family Tree</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌳</text></svg>">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true">🌳</span><span>Family Tree</span></div>
+
+    <div class="search">
+      <input id="search" type="search" placeholder="Search people…" autocomplete="off" aria-label="Search people">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+
+    <div class="controls">
+      <label class="gen-select" title="How many generations of ancestors to show">
+        <span>Ancestors</span>
+        <select id="up-gens">
+          <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option>
+        </select>
+      </label>
+      <label class="gen-select" title="How many generations of descendants to show">
+        <span>Descendants</span>
+        <select id="down-gens">
+          <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option>
+        </select>
+      </label>
+      <button id="add-btn" class="btn primary">+ Add person</button>
+      <div class="menu-wrap">
+        <button id="menu-btn" class="btn icon" aria-haspopup="true" aria-expanded="false" aria-label="More options">⋯</button>
+        <div id="menu" class="menu" hidden>
+          <button data-action="export">Export backup (.json)</button>
+          <button data-action="import">Import backup…</button>
+          <button data-action="sample">Load sample family</button>
+          <hr>
+          <button data-action="clear" class="danger-text">Delete everything</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="viewport" class="viewport">
+    <div id="stage" class="stage">
+      <svg id="links" class="links" aria-hidden="true"></svg>
+      <div id="cards" class="cards"></div>
+    </div>
+
+    <div id="empty" class="empty" hidden>
+      <div class="empty-card">
+        <div class="empty-logo" aria-hidden="true">🌳</div>
+        <h1>Start your family tree</h1>
+        <p>Add yourself (or anyone) first, then add parents, partners, children and siblings from their card.</p>
+        <div class="btn-row center">
+          <button id="empty-add" class="btn primary">Add the first person</button>
+          <button id="empty-sample" class="btn">Try a sample family</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="zoom-controls">
+      <button id="zoom-in" class="btn icon" title="Zoom in" aria-label="Zoom in">+</button>
+      <button id="zoom-out" class="btn icon" title="Zoom out" aria-label="Zoom out">−</button>
+      <button id="center-btn" class="btn icon" title="Center on focus person" aria-label="Center on focus person">◎</button>
+      <button id="fit-btn" class="btn icon" title="Fit to screen" aria-label="Fit to screen">⤢</button>
+    </div>
+
+    <div class="legend" aria-hidden="true">
+      <span><i class="lg married"></i>Married</span>
+      <span><i class="lg divorced"></i>Divorced</span>
+      <span><i class="lg dup"></i>Same person shown twice</span>
+    </div>
+  </main>
+
+  <aside id="panel" class="panel" aria-label="Person details"></aside>
+  <input type="file" id="import-file" accept="application/json,.json" hidden>
+</body>
+</html>
