@@ -1,0 +1,4 @@
+# Personal family data (names, birth dates) - never commit
+data/
+*.soyagaci.json
+family-tree-*.json
