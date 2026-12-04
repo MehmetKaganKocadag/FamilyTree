@@ -6,6 +6,7 @@ import { showPanel, hidePanel } from './panel.js';
 import { openPersonDialog, confirmDialog } from './dialogs.js';
 import { sampleData } from './sample.js';
 import { $, h, fullName, lifespan, avatar, normalize, toast } from './util.js';
+import { t, getLang, setLang, applyStatic } from './i18n.js';
 
 const PREFS_KEY = 'family-tree:prefs';
 const PANEL_W = 400;
@@ -24,7 +25,7 @@ const app = {
       await this.fam.flush(db);
     } catch (e) {
       console.error(e);
-      toast(`Could not save: ${e.message}`);
+      toast(t('save.failed', { msg: e.message }));
     }
     this.ensureFocus();
     this.render();
@@ -96,7 +97,7 @@ const app = {
       void c.offsetWidth;
       c.classList.add('flash');
     }
-    if (!this.nodeFor(id)) toast('Added — they are outside the current view. Use search to find them.');
+    if (!this.nodeFor(id)) toast(t('added.outside'));
   },
 };
 
@@ -137,7 +138,7 @@ function setupSearch() {
           return h('button', { class: 'pick', type: 'button', onmousedown: (e) => e.preventDefault(), onclick: () => choose(id) },
             avatar(p, 'mini'), h('span', { class: 'chip-text' }, h('span', { class: 'chip-name' }, fullName(p)), h('span', { class: 'chip-sub' }, lifespan(p))));
         })
-      : [h('div', { class: 'muted pad' }, 'No one found')]));
+      : [h('div', { class: 'muted pad' }, t('search.none'))]));
     results.hidden = false;
   };
   input.addEventListener('input', update);
@@ -151,7 +152,7 @@ function setupSearch() {
 
 // ---------------- menu: import / export / sample ----------------
 async function loadSample() {
-  if (app.fam.size && !(await confirmDialog('Replace everyone in your tree with the sample family? Export a backup first if you want to keep your data.', { okText: 'Replace' }))) return;
+  if (app.fam.size && !(await confirmDialog(t('sample.confirm'), { okText: t('replace') }))) return;
   app.fam.replaceAll(sampleData());
   app.focusId = 'noah';
   app.selectedId = null;
@@ -173,17 +174,17 @@ function exportJson() {
 async function importJson(file) {
   try {
     const data = JSON.parse(await file.text());
-    if (!Array.isArray(data.people)) throw new Error('This file does not look like a family tree export.');
-    if (app.fam.size && !(await confirmDialog(`Replace your current tree (${app.fam.size} people) with the ${data.people.length} people in this file?`, { okText: 'Replace' }))) return;
+    if (!Array.isArray(data.people)) throw new Error(t('import.bad'));
+    if (app.fam.size && !(await confirmDialog(t('import.confirm', { current: app.fam.size, count: data.people.length }), { okText: t('replace') }))) return;
     app.fam.replaceAll(data);
     app.focusId = null;
     app.selectedId = null;
     hidePanel(app);
     await app.commit();
     app.centerOnFocus(false);
-    toast(`Imported ${app.fam.size} people.`);
+    toast(t('import.done', { count: app.fam.size }));
   } catch (e) {
-    toast(`Import failed: ${e.message}`);
+    toast(t('import.failed', { msg: e.message }));
   }
 }
 
@@ -200,8 +201,13 @@ function setupMenu() {
     if (action === 'export') exportJson();
     if (action === 'import') $('#import-file').click();
     if (action === 'sample') loadSample();
+    if (action === 'lang') {
+      setLang(getLang() === 'tr' ? 'en' : 'tr');
+      app.render();
+      if (app.selectedId) showPanel(app, app.selectedId);
+    }
     if (action === 'clear') {
-      if (!(await confirmDialog(`Delete all ${app.fam.size} people from this browser? This can't be undone — export a backup first if unsure.`, { okText: 'Delete everything' }))) return;
+      if (!(await confirmDialog(t('clear.confirm', { count: app.fam.size }), { okText: t('menu.clear') }))) return;
       app.fam.replaceAll({});
       hidePanel(app);
       await app.commit();
@@ -216,6 +222,7 @@ function setupMenu() {
 
 // ---------------- boot ----------------
 async function init() {
+  applyStatic();
   const prefs = loadPrefs();
   app.up = prefs.up || 3;
   app.down = prefs.down || 3;
@@ -226,7 +233,7 @@ async function init() {
     data = await db.loadAll();
   } catch (e) {
     console.error(e);
-    toast('Could not open the browser database — changes will not be saved.');
+    toast(t('db.failed'));
   }
   app.fam = new Family(data);
   app.ensureFocus();

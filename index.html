@@ -10,35 +10,36 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="logo" aria-hidden="true">🌳</span><span>Family Tree</span></div>
+    <div class="brand"><span class="logo" aria-hidden="true">🌳</span><span data-i18n="app.title">Family Tree</span></div>
 
     <div class="search">
-      <input id="search" type="search" placeholder="Search people…" autocomplete="off" aria-label="Search people">
+      <input id="search" type="search" placeholder="Search people…" autocomplete="off" aria-label="Search people" data-i18n-placeholder="search.placeholder" data-i18n-aria-label="search.placeholder">
       <div id="search-results" class="search-results" hidden></div>
     </div>
 
     <div class="controls">
-      <label class="gen-select" title="How many generations of ancestors to show">
-        <span>Ancestors</span>
+      <label class="gen-select" title="How many generations of ancestors to show" data-i18n-title="gen.up.title">
+        <span data-i18n="gen.up">Ancestors</span>
         <select id="up-gens">
           <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option>
         </select>
       </label>
-      <label class="gen-select" title="How many generations of descendants to show">
-        <span>Descendants</span>
+      <label class="gen-select" title="How many generations of descendants to show" data-i18n-title="gen.down.title">
+        <span data-i18n="gen.down">Descendants</span>
         <select id="down-gens">
           <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option>
         </select>
       </label>
-      <button id="add-btn" class="btn primary">+ Add person</button>
+      <button id="add-btn" class="btn primary" data-i18n="add.person">+ Add person</button>
       <div class="menu-wrap">
-        <button id="menu-btn" class="btn icon" aria-haspopup="true" aria-expanded="false" aria-label="More options">⋯</button>
+        <button id="menu-btn" class="btn icon" aria-haspopup="true" aria-expanded="false" aria-label="More options" data-i18n-aria-label="menu.more">⋯</button>
         <div id="menu" class="menu" hidden>
-          <button data-action="export">Export backup (.json)</button>
-          <button data-action="import">Import backup…</button>
-          <button data-action="sample">Load sample family</button>
+          <button data-action="export" data-i18n="menu.export">Export backup (.json)</button>
+          <button data-action="import" data-i18n="menu.import">Import backup…</button>
+          <button data-action="sample" data-i18n="menu.sample">Load sample family</button>
+          <button data-action="lang" data-i18n="menu.lang">🌐 Türkçe</button>
           <hr>
-          <button data-action="clear" class="danger-text">Delete everything</button>
+          <button data-action="clear" class="danger-text" data-i18n="menu.clear">Delete everything</button>
         </div>
       </div>
     </div>
@@ -53,30 +54,30 @@
     <div id="empty" class="empty" hidden>
       <div class="empty-card">
         <div class="empty-logo" aria-hidden="true">🌳</div>
-        <h1>Start your family tree</h1>
-        <p>Add yourself (or anyone) first, then add parents, partners, children and siblings from their card.</p>
+        <h1 data-i18n="empty.title">Start your family tree</h1>
+        <p data-i18n="empty.text">Add yourself (or anyone) first, then add parents, partners, children and siblings from their card.</p>
         <div class="btn-row center">
-          <button id="empty-add" class="btn primary">Add the first person</button>
-          <button id="empty-sample" class="btn">Try a sample family</button>
+          <button id="empty-add" class="btn primary" data-i18n="empty.add">Add the first person</button>
+          <button id="empty-sample" class="btn" data-i18n="empty.sample">Try a sample family</button>
         </div>
       </div>
     </div>
 
     <div class="zoom-controls">
-      <button id="zoom-in" class="btn icon" title="Zoom in" aria-label="Zoom in">+</button>
-      <button id="zoom-out" class="btn icon" title="Zoom out" aria-label="Zoom out">−</button>
-      <button id="center-btn" class="btn icon" title="Center on focus person" aria-label="Center on focus person">◎</button>
-      <button id="fit-btn" class="btn icon" title="Fit to screen" aria-label="Fit to screen">⤢</button>
+      <button id="zoom-in" class="btn icon" title="Zoom in" aria-label="Zoom in" data-i18n-title="zoom.in" data-i18n-aria-label="zoom.in">+</button>
+      <button id="zoom-out" class="btn icon" title="Zoom out" aria-label="Zoom out" data-i18n-title="zoom.out" data-i18n-aria-label="zoom.out">−</button>
+      <button id="center-btn" class="btn icon" title="Center on focus person" aria-label="Center on focus person" data-i18n-title="zoom.center" data-i18n-aria-label="zoom.center">◎</button>
+      <button id="fit-btn" class="btn icon" title="Fit to screen" aria-label="Fit to screen" data-i18n-title="zoom.fit" data-i18n-aria-label="zoom.fit">⤢</button>
     </div>
 
     <div class="legend" aria-hidden="true">
-      <span><i class="lg married"></i>Married</span>
-      <span><i class="lg divorced"></i>Divorced</span>
-      <span><i class="lg dup"></i>Same person shown twice</span>
+      <span><i class="lg married"></i><span data-i18n="legend.married">Married</span></span>
+      <span><i class="lg divorced"></i><span data-i18n="legend.divorced">Divorced</span></span>
+      <span><i class="lg dup"></i><span data-i18n="legend.dup">Same person shown twice</span></span>
     </div>
   </main>
 
-  <aside id="panel" class="panel" aria-label="Person details"></aside>
+  <aside id="panel" class="panel" aria-label="Person details" data-i18n-aria-label="panel.label"></aside>
   <input type="file" id="import-file" accept="application/json,.json" hidden>
 </body>
 </html>

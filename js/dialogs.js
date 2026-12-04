@@ -1,10 +1,13 @@
 import { h, fullName, lifespan, avatar, normalize, resizeImage, joinList, toast } from './util.js';
 import { UNION_STATUSES } from './model.js';
+import { t } from './i18n.js';
+
+const statusOptions = () => Object.keys(UNION_STATUSES).map((v) => h('option', { value: v }, t(`status.${v}`)));
 
 function modal(title, body, footer, { wide = false } = {}) {
   const dlg = h('dialog', { class: `modal${wide ? ' wide' : ''}` },
     h('form', { method: 'dialog', class: 'modal-inner' },
-      h('header', {}, h('h3', {}, title), h('button', { class: 'icon-btn', value: 'cancel', 'aria-label': 'Close', formnovalidate: true }, '✕')),
+      h('header', {}, h('h3', {}, title), h('button', { class: 'icon-btn', value: 'cancel', 'aria-label': t('close'), formnovalidate: true }, '✕')),
       h('div', { class: 'modal-body' }, body),
       h('footer', {}, footer)));
   // Cancel buttons are plain buttons so pressing Enter in a field submits the primary action.
@@ -18,10 +21,10 @@ function modal(title, body, footer, { wide = false } = {}) {
   return dlg;
 }
 
-export function confirmDialog(message, { okText = 'Delete', danger = true } = {}) {
+export function confirmDialog(message, { okText = t('delete'), danger = true } = {}) {
   return new Promise((resolve) => {
-    const dlg = modal('Are you sure?', h('p', {}, message), [
-      h('button', { class: 'btn', value: 'cancel' }, 'Cancel'),
+    const dlg = modal(t('confirm.title'), h('p', {}, message), [
+      h('button', { class: 'btn', value: 'cancel' }, t('cancel')),
       h('button', { class: `btn ${danger ? 'danger' : 'primary'}`, value: 'ok' }, okText),
     ]);
     dlg.addEventListener('close', () => resolve(dlg.returnValue === 'ok'));
@@ -47,14 +50,14 @@ export function openPersonDialog(app, { personId, relation, anchorId } = {}) {
   const f = {
     firstName: inp('firstName', src.firstName, { required: true, autofocus: true }),
     lastName: inp('lastName', src.lastName),
-    gender: h('select', { name: 'gender' }, [['', 'Prefer not to say'], ['female', 'Female'], ['male', 'Male'], ['other', 'Other']].map(([v, l]) => h('option', { value: v, selected: (src.gender || '') === v }, l))),
-    birthDate: inp('birthDate', src.birthDate, { placeholder: 'e.g. 1952 or 1952-06-14' }),
-    birthPlace: inp('birthPlace', src.birthPlace, { placeholder: 'City, country' }),
+    gender: h('select', { name: 'gender' }, ['', 'female', 'male', 'other'].map((v) => h('option', { value: v, selected: (src.gender || '') === v }, t(`gender.${v || 'none'}`)))),
+    birthDate: inp('birthDate', src.birthDate, { placeholder: t('ph.born') }),
+    birthPlace: inp('birthPlace', src.birthPlace, { placeholder: t('ph.place') }),
     deceased: h('input', { type: 'checkbox', name: 'deceased', checked: !!src.deceased }),
-    deathDate: inp('deathDate', src.deathDate, { placeholder: 'e.g. 2010' }),
+    deathDate: inp('deathDate', src.deathDate, { placeholder: t('ph.died') }),
     occupation: inp('occupation', src.occupation),
-    hobbies: inp('hobbies', (src.hobbies || []).join(', '), { placeholder: 'Gardening, chess, football' }),
-    bio: h('textarea', { name: 'bio', rows: '4', placeholder: 'Memories, stories, anything worth remembering…' }, src.bio || ''),
+    hobbies: inp('hobbies', (src.hobbies || []).join(', '), { placeholder: t('ph.hobbies') }),
+    bio: h('textarea', { name: 'bio', rows: '4', placeholder: t('ph.bio') }, src.bio || ''),
   };
 
   // Photo picker
@@ -75,7 +78,7 @@ export function openPersonDialog(app, { personId, relation, anchorId } = {}) {
       toast(e.message);
     }
   });
-  const removeBtn = h('button', { type: 'button', class: 'btn small', hidden: !photo, onclick: () => { photo = ''; drawPreview(); removeBtn.hidden = true; } }, 'Remove');
+  const removeBtn = h('button', { type: 'button', class: 'btn small', hidden: !photo, onclick: () => { photo = ''; drawPreview(); removeBtn.hidden = true; } }, t('remove'));
 
   // Relation-specific options
   let relFields = null;
@@ -84,15 +87,15 @@ export function openPersonDialog(app, { personId, relation, anchorId } = {}) {
   let status;
   if (relation === 'child') {
     const options = [...fam.partnersOf(anchorId).map((p) => p.partnerId)];
-    otherParent = h('select', {}, h('option', { value: '' }, 'Unknown / not recorded'), options.map((pid, i) => h('option', { value: pid, selected: i === 0 }, fullName(fam.get(pid)))));
-    relFields = field(`Other parent (besides ${anchor.firstName || fullName(anchor)})`, otherParent);
+    otherParent = h('select', {}, h('option', { value: '' }, t('otherParent.unknown')), options.map((pid, i) => h('option', { value: pid, selected: i === 0 }, fullName(fam.get(pid)))));
+    relFields = field(t('otherParent', { name: anchor.firstName || fullName(anchor) }), otherParent);
   } else if (relation === 'partner') {
-    status = h('select', {}, Object.entries(UNION_STATUSES).map(([v, l]) => h('option', { value: v }, l)));
-    relFields = field('Relationship', status);
+    status = h('select', {}, statusOptions());
+    relFields = field(t('relationship'), status);
   } else if (relation === 'parent' && anchor.parentIds.length === 1) {
     const existing = fam.get(anchor.parentIds[0]);
     partnerOfExisting = h('input', { type: 'checkbox', checked: true });
-    relFields = h('label', { class: 'check' }, partnerOfExisting, `Partner of ${fullName(existing)}`);
+    relFields = h('label', { class: 'check' }, partnerOfExisting, t('partnerOf', { name: fullName(existing) }));
   }
 
   const syncDeath = () => { f.deathDate.disabled = !f.deceased.checked; };
@@ -100,24 +103,23 @@ export function openPersonDialog(app, { personId, relation, anchorId } = {}) {
   syncDeath();
 
   const error = h('p', { class: 'form-error', role: 'alert' });
-  const titleWord = { parent: 'parent', partner: 'partner', child: 'child', sibling: 'sibling' }[relation];
-  const title = editing ? `Edit ${fullName(editing)}` : relation ? `Add a ${titleWord} of ${fullName(anchor)}` : 'Add a person';
+  const title = editing ? t('title.edit', { name: fullName(editing) }) : relation ? t(`title.add.${relation}`, { name: fullName(anchor) }) : t('title.add');
 
   const dlg = modal(title, [
     h('div', { class: 'photo-row' }, preview, h('div', { class: 'photo-actions' },
-      h('button', { type: 'button', class: 'btn small', onclick: () => fileInput.click() }, photo ? 'Change photo' : 'Upload photo'),
+      h('button', { type: 'button', class: 'btn small', onclick: () => fileInput.click() }, photo ? t('photo.change') : t('photo.upload')),
       removeBtn, fileInput)),
     relFields,
-    h('div', { class: 'grid2' }, field('First name', f.firstName), field('Last name', f.lastName)),
-    h('div', { class: 'grid2' }, field('Born', f.birthDate), field('Birthplace', f.birthPlace)),
-    h('div', { class: 'grid2' }, field('Gender', f.gender), field('Occupation', f.occupation)),
-    h('div', { class: 'grid2 death' }, h('label', { class: 'check' }, f.deceased, 'Deceased'), field('Died', f.deathDate)),
-    field('Hobbies & interests', f.hobbies, 'Separate with commas'),
-    field('Story / notes', f.bio),
+    h('div', { class: 'grid2' }, field(t('f.first'), f.firstName), field(t('f.last'), f.lastName)),
+    h('div', { class: 'grid2' }, field(t('f.born'), f.birthDate), field(t('f.place'), f.birthPlace)),
+    h('div', { class: 'grid2' }, field(t('f.gender'), f.gender), field(t('f.job'), f.occupation)),
+    h('div', { class: 'grid2 death' }, h('label', { class: 'check' }, f.deceased, t('f.deceased')), field(t('f.died'), f.deathDate)),
+    field(t('f.hobbies'), f.hobbies, t('f.hobbies.hint')),
+    field(t('f.bio'), f.bio),
     error,
   ], [
-    h('button', { class: 'btn', value: 'cancel', formnovalidate: true }, 'Cancel'),
-    h('button', { class: 'btn primary', value: 'save' }, editing ? 'Save changes' : 'Add person'),
+    h('button', { class: 'btn', value: 'cancel', formnovalidate: true }, t('cancel')),
+    h('button', { class: 'btn primary', value: 'save' }, editing ? t('save') : t('addPerson')),
   ], { wide: true });
 
   dlg.querySelector('form').addEventListener('submit', async (e) => {
@@ -137,7 +139,7 @@ export function openPersonDialog(app, { personId, relation, anchorId } = {}) {
       photo,
     };
     if (!data.firstName.trim() && !data.lastName.trim()) {
-      error.textContent = 'Please enter a name.';
+      error.textContent = t('name.required');
       return;
     }
     let created;
@@ -178,13 +180,13 @@ export function openLinkDialog(app, anchorId) {
   const anchor = fam.get(anchorId);
   let chosen = null;
 
-  const rel = h('select', {}, [['parent', 'Parent'], ['partner', 'Partner'], ['child', 'Child'], ['sibling', 'Sibling']].map(([v, l]) => h('option', { value: v }, l)));
-  const status = h('select', {}, Object.entries(UNION_STATUSES).map(([v, l]) => h('option', { value: v }, l)));
-  const statusField = field('Status', status);
-  const search = h('input', { type: 'search', placeholder: 'Search by name…', autocomplete: 'off' });
+  const rel = h('select', {}, ['parent', 'partner', 'child', 'sibling'].map((v) => h('option', { value: v }, t(`opt.${v}`))));
+  const status = h('select', {}, statusOptions());
+  const statusField = field(t('link.status'), status);
+  const search = h('input', { type: 'search', placeholder: t('link.search'), autocomplete: 'off' });
   const list = h('ul', { class: 'pick-list' });
   const msg = h('div', { class: 'link-msg', role: 'status' });
-  const linkBtn = h('button', { class: 'btn primary', value: 'link', disabled: true }, 'Connect');
+  const linkBtn = h('button', { class: 'btn primary', value: 'link', disabled: true }, t('link.connect'));
 
   const refresh = () => {
     statusField.hidden = rel.value !== 'partner';
@@ -198,7 +200,7 @@ export function openLinkDialog(app, anchorId) {
         onclick: () => { chosen = id; refresh(); },
       }, avatar(p, 'mini'), h('span', { class: 'chip-text' }, h('span', { class: 'chip-name' }, fullName(p)), h('span', { class: 'chip-sub' }, lifespan(p)))));
     }));
-    if (!people.length) list.append(h('li', { class: 'muted' }, 'No matches'));
+    if (!people.length) list.append(h('li', { class: 'muted' }, t('link.noMatch')));
 
     msg.replaceChildren();
     msg.className = 'link-msg';
@@ -215,18 +217,18 @@ export function openLinkDialog(app, anchorId) {
     const who = fullName(fam.get(chosen));
     if (rel.value === 'partner' && blood.length) {
       msg.className = 'link-msg info';
-      msg.textContent = `Note: ${who} is already ${fullName(anchor)}'s ${joinList(blood)}. That's fine — the tree supports this. Shared ancestors are drawn once, and any repeat appearance is shown with a dashed ↺ link.`;
+      msg.textContent = t('link.note', { who, anchor: fullName(anchor), rels: joinList(blood) });
     } else {
-      msg.textContent = `${who} will be added as ${fullName(anchor)}'s ${rel.value}.`;
+      msg.textContent = t('link.will', { who, anchor: fullName(anchor), rel: t(`word.${rel.value}`) });
     }
   };
   rel.addEventListener('change', refresh);
   search.addEventListener('input', refresh);
 
-  const dlg = modal(`Connect ${fullName(anchor)} to someone`, [
-    h('div', { class: 'grid2' }, field(`Who is ${anchor.firstName || fullName(anchor)}'s…`, rel), statusField),
+  const dlg = modal(t('link.title', { name: fullName(anchor) }), [
+    h('div', { class: 'grid2' }, field(t('link.who', { name: anchor.firstName || fullName(anchor) }), rel), statusField),
     search, list, msg,
-  ], [h('button', { class: 'btn', value: 'cancel' }, 'Cancel'), linkBtn], { wide: true });
+  ], [h('button', { class: 'btn', value: 'cancel' }, t('cancel')), linkBtn], { wide: true });
   refresh();
   search.focus();
 
