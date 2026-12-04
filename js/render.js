@@ -1,5 +1,6 @@
 import { CARD_W, CARD_H, V_GAP } from './layout.js';
 import { h, avatar, fullName, lifespan } from './util.js';
+import { t } from './i18n.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -159,15 +160,15 @@ export function drawTree(layout, { cards, svg, fam, focusId, selectedId, onSelec
           tabindex: '0',
           role: 'button',
           'aria-label': name,
-          title: n.dup ? `${name} — also shown elsewhere in this view` : name,
+          title: n.dup ? t('card.dup', { name }) : name,
           onclick: () => onSelect(n.personId),
           onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(n.personId); } },
         },
         avatar(p),
-        h('div', { class: 'name' }, h('span', {}, p.firstName || (p.lastName ? '' : 'Unnamed')), p.lastName && h('span', { class: 'last' }, p.lastName)),
+        h('div', { class: 'name' }, h('span', {}, p.firstName || (p.lastName ? '' : t('unnamed'))), p.lastName && h('span', { class: 'last' }, p.lastName)),
         h('div', { class: 'years' }, lifespan(p)),
-        n.moreAbove && h('button', { class: 'more up', title: 'Show more ancestors', 'aria-label': 'Show more ancestors', onclick: (e) => { e.stopPropagation(); onFocus(n.personId); } }, '▲'),
-        n.moreBelow && h('button', { class: 'more down', title: 'Show their family', 'aria-label': 'Show their family', onclick: (e) => { e.stopPropagation(); onFocus(n.personId); } }, '▼'),
+        n.moreAbove && h('button', { class: 'more up', title: t('card.moreUp'), 'aria-label': t('card.moreUp'), onclick: (e) => { e.stopPropagation(); onFocus(n.personId); } }, '▲'),
+        n.moreBelow && h('button', { class: 'more down', title: t('card.moreDown'), 'aria-label': t('card.moreDown'), onclick: (e) => { e.stopPropagation(); onFocus(n.personId); } }, '▼'),
         n.dup && h('span', { class: 'dup-badge', 'aria-hidden': 'true' }, '↺'),
       );
     }),

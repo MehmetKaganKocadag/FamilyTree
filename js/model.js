@@ -4,8 +4,11 @@
 // Loops such as cousin marriages are therefore perfectly valid data; only true cycles
 // (someone becoming their own ancestor) are rejected.
 import { newId, yearOf, fullName } from './util.js';
+import { t, getLang } from './i18n.js';
+import { kinTr, partnerTr, spouseOfRelativeTr, relativeOfSpouseTr } from './kin-tr.js';
 
-export const UNION_STATUSES = { married: 'Married', partner: 'Partners', divorced: 'Divorced' };
+/** Union statuses; labels come from i18n (`status.<key>`). */
+export const UNION_STATUSES = { married: 'married', partner: 'partner', divorced: 'divorced' };
 
 export function normalizePerson(p) {
   return {
@@ -117,32 +120,32 @@ export class Family {
   canAddParent(childId, parentId) {
     const c = this.get(childId);
     const p = this.get(parentId);
-    if (!c || !p) return 'Person not found.';
-    if (childId === parentId) return "A person can't be their own parent.";
-    if (c.parentIds.includes(parentId)) return `${fullName(p)} is already a parent of ${fullName(c)}.`;
-    if (c.parentIds.length >= 2) return `${fullName(c)} already has two parents recorded.`;
-    if (this.isAncestor(childId, parentId)) return `That would create a loop: ${fullName(p)} is a descendant of ${fullName(c)}.`;
+    if (!c || !p) return t('err.notFound');
+    if (childId === parentId) return t('err.selfParent');
+    if (c.parentIds.includes(parentId)) return t('err.alreadyParent', { p: fullName(p), c: fullName(c) });
+    if (c.parentIds.length >= 2) return t('err.twoParents', { c: fullName(c) });
+    if (this.isAncestor(childId, parentId)) return t('err.loop', { p: fullName(p), c: fullName(c) });
     return null;
   }
 
   /** Returns an error string, or null if `candId` can be linked as `rel` of `anchorId`. */
   canLink(rel, anchorId, candId) {
-    if (anchorId === candId) return 'Pick someone other than the person themselves.';
+    if (anchorId === candId) return t('err.pickOther');
     const anchor = this.get(anchorId);
     const cand = this.get(candId);
     if (rel === 'parent') return this.canAddParent(anchorId, candId);
     if (rel === 'child') return this.canAddParent(candId, anchorId);
-    if (rel === 'partner') return this.unionBetween(anchorId, candId) ? 'They are already linked as partners.' : null;
+    if (rel === 'partner') return this.unionBetween(anchorId, candId) ? t('err.alreadyPartners') : null;
     if (rel === 'sibling') {
-      if (!anchor.parentIds.length) return `Add a parent for ${fullName(anchor)} first — siblings are connected through shared parents.`;
-      if (cand.parentIds.length) return `${fullName(cand)} already has parents recorded. Link them through the parents instead.`;
+      if (!anchor.parentIds.length) return t('err.sibNeedsParent', { a: fullName(anchor) });
+      if (cand.parentIds.length) return t('err.candHasParents', { c: fullName(cand) });
       for (const pid of anchor.parentIds) {
         const err = this.canAddParent(candId, pid);
         if (err) return err;
       }
       return null;
     }
-    return 'Unknown relationship.';
+    return t('err.unknownRel');
   }
 
   // ---------- mutations ----------
@@ -258,8 +261,8 @@ export class Family {
     return out;
   }
 
-  /** Blood relationships of B *to* A, e.g. ["1st cousin", "2nd cousin once removed"]. */
-  bloodRelations(aId, bId) {
+  /** Every way the ancestor lines of A and B meet: { da, db, pa, pb }, closest first. */
+  bloodPairs(aId, bId) {
     if (aId === bId) return [];
     const A = this.ancestorPaths(aId);
     const B = this.ancestorPaths(bId);
@@ -272,38 +275,51 @@ export class Family {
         for (const pb of pathsB) {
           // Only count the pair if the two lines meet *first* at c (no shared person below c).
           if (pb.some((n, i) => i < pb.length - 1 && inA.has(n))) continue;
-          pairs.set(`${pa.length - 1},${pb.length - 1}`, [pa.length - 1, pb.length - 1]);
+          const key = `${pa.length - 1},${pb.length - 1},${pa[1] ?? ''},${pb[1] ?? ''}`;
+          if (!pairs.has(key)) pairs.set(key, { da: pa.length - 1, db: pb.length - 1, pa, pb });
         }
       }
     }
+    return [...pairs.values()].sort((x, y) => x.da + x.db - (y.da + y.db) || Math.abs(x.da - x.db) - Math.abs(y.da - y.db));
+  }
+
+  /** Blood relationships of B *to* A, e.g. ["1st cousin", "2nd cousin once removed"]. */
+  bloodRelations(aId, bId) {
+    const pairs = this.bloodPairs(aId, bId);
+    if (!pairs.length) return [];
+    if (getLang() === 'tr') return [...new Set(pairs.map((pr) => kinTr(this, aId, bId, pr)))];
     const g = this.get(bId).gender;
     const sib = this.siblingsOf(aId).find((s) => s.id === bId);
-    const labels = [...pairs.values()]
-      .sort((x, y) => x[0] + x[1] - (y[0] + y[1]) || Math.abs(x[0] - x[1]) - Math.abs(y[0] - y[1]))
-      .map(([da, db]) => {
-        const l = kinLabel(da, db, g);
-        return da === 1 && db === 1 && sib?.half ? `half-${l}` : l;
-      });
-    return [...new Set(labels)];
+    return [...new Set(pairs.map(({ da, db }) => {
+      const l = kinLabel(da, db, g);
+      return da === 1 && db === 1 && sib?.half ? `half-${l}` : l;
+    }))];
   }
 
   /** All the ways B relates to A, including partners and in-laws. */
   relationship(aId, bId) {
     if (aId === bId) return [];
+    const tr = getLang() === 'tr';
     const out = [];
     const g = this.get(bId).gender;
     const u = this.unionBetween(aId, bId);
-    if (u) out.push(partnerWord(u.status, g));
+    if (u) out.push(tr ? partnerTr(u.status) : partnerWord(u.status, g));
     out.push(...this.bloodRelations(aId, bId));
     if (out.length) return out;
     // Related by marriage (one step): "brother's wife", "wife's brother", ...
     for (const { union, partnerId } of this.partnersOf(bId)) {
-      const rel = this.bloodRelations(aId, partnerId)[0];
-      if (rel) out.push(`${rel}'s ${partnerWord(union.status, g)}`);
+      const pair = this.bloodPairs(aId, partnerId)[0];
+      if (!pair) continue;
+      out.push(tr
+        ? spouseOfRelativeTr(this, aId, bId, partnerId, union, pair)
+        : `${this.bloodRelations(aId, partnerId)[0]}'s ${partnerWord(union.status, g)}`);
     }
     for (const { union, partnerId } of this.partnersOf(aId)) {
-      const rel = this.bloodRelations(partnerId, bId)[0];
-      if (rel) out.push(`${partnerWord(union.status, this.get(partnerId).gender)}'s ${rel}`);
+      const pair = this.bloodPairs(partnerId, bId)[0];
+      if (!pair) continue;
+      out.push(tr
+        ? relativeOfSpouseTr(this, aId, bId, partnerId, union, pair)
+        : `${partnerWord(union.status, this.get(partnerId).gender)}'s ${this.bloodRelations(partnerId, bId)[0]}`);
     }
     return [...new Set(out)].slice(0, 3);
   }

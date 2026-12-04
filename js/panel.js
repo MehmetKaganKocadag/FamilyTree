@@ -1,5 +1,6 @@
 import { h, $, fullName, lifespan, avatar, yearOf, formatDate, joinList } from './util.js';
 import { UNION_STATUSES } from './model.js';
+import { t } from './i18n.js';
 import { openPersonDialog, openLinkDialog, confirmDialog } from './dialogs.js';
 
 export function hidePanel(app) {
@@ -28,18 +29,18 @@ export function showPanel(app, id) {
   let ageText = '';
   if (by && (dy || !p.deceased)) {
     const age = (dy ?? new Date().getFullYear()) - by;
-    ageText = p.deceased ? `Died aged ${age}` : `${age} years old`;
+    ageText = t(p.deceased ? 'age.died' : 'age.years', { age });
   }
 
   // Relationship to whoever the tree is centred on
   let relText;
-  if (id === app.focusId) relText = h('div', { class: 'rel focus-rel' }, 'The tree is centred on this person');
+  if (id === app.focusId) relText = h('div', { class: 'rel focus-rel' }, t('rel.focus'));
   else if (focus) {
     const rels = fam.relationship(app.focusId, id);
     relText = h('div', { class: 'rel' },
       rels.length
-        ? [h('strong', {}, p.firstName || fullName(p)), ` is ${focus.firstName || fullName(focus)}'s `, h('strong', {}, joinList(rels))]
-        : `No known relation to ${fullName(focus)}`);
+        ? [h('strong', {}, p.firstName || fullName(p)), t('rel.is', { a: focus.firstName || fullName(focus) }), h('strong', {}, joinList(rels))]
+        : t('rel.none', { name: fullName(focus) }));
   }
 
   const chip = (pid, { sub, extra, onRemove } = {}) => {
@@ -49,11 +50,11 @@ export function showPanel(app, id) {
         avatar(q, 'mini'),
         h('span', { class: 'chip-text' }, h('span', { class: 'chip-name' }, fullName(q)), sub && h('span', { class: 'chip-sub' }, sub))),
       extra,
-      onRemove && h('button', { class: 'icon-btn', title: 'Remove this relationship', 'aria-label': 'Remove this relationship', onclick: onRemove }, '✕'));
+      onRemove && h('button', { class: 'icon-btn', title: t('remove.rel'), 'aria-label': t('remove.rel'), onclick: onRemove }, '✕'));
   };
 
   const unlink = async (msg, fn) => {
-    if (!(await confirmDialog(msg, { okText: 'Remove' }))) return;
+    if (!(await confirmDialog(msg, { okText: t('remove') }))) return;
     fn();
     await app.commit();
   };
@@ -66,13 +67,13 @@ export function showPanel(app, id) {
     h('button', {
       class: 'btn small',
       disabled: !!disabledReason,
-      title: disabledReason || `Add a new ${relation}`,
+      title: disabledReason || t(`addNew.${relation}`),
       onclick: () => openPersonDialog(app, { relation, anchorId: id }),
     }, `+ ${label}`);
 
   panel.replaceChildren(
     h('div', { class: 'panel-head' },
-      h('button', { class: 'icon-btn close', 'aria-label': 'Close details', title: 'Close', onclick: () => hidePanel(app) }, '✕')),
+      h('button', { class: 'icon-btn close', 'aria-label': t('close.details'), title: t('close'), onclick: () => hidePanel(app) }, '✕')),
     h('div', { class: 'hero' },
       avatar(p, 'avatar big'),
       h('h2', {}, fullName(p)),
@@ -80,55 +81,55 @@ export function showPanel(app, id) {
       p.occupation && h('div', { class: 'sub' }, p.occupation),
       relText,
       h('div', { class: 'hero-actions' },
-        h('button', { class: 'btn', disabled: id === app.focusId, onclick: () => app.setFocus(id) }, 'Center tree here'),
-        h('button', { class: 'btn primary', onclick: () => openPersonDialog(app, { personId: id }) }, 'Edit'))),
+        h('button', { class: 'btn', disabled: id === app.focusId, onclick: () => app.setFocus(id) }, t('center.here')),
+        h('button', { class: 'btn primary', onclick: () => openPersonDialog(app, { personId: id }) }, t('edit')))),
 
     h('section', { class: 'about' },
       h('dl', {},
-        fact('Born', [formatDate(p.birthDate), p.birthPlace].filter(Boolean).join(', ')),
-        fact('Died', p.deceased ? formatDate(p.deathDate) || 'Date unknown' : ''),
-        fact('Gender', { female: 'Female', male: 'Male', other: 'Other' }[p.gender] || '')),
-      p.hobbies.length ? h('div', { class: 'hobbies' }, h('h4', {}, 'Hobbies & interests'), h('div', { class: 'tags' }, p.hobbies.map((t) => h('span', { class: 'tag' }, t)))) : null,
-      p.bio ? h('div', { class: 'bio' }, h('h4', {}, 'Story'), h('p', {}, p.bio)) : null),
+        fact(t('fact.born'), [formatDate(p.birthDate), p.birthPlace].filter(Boolean).join(', ')),
+        fact(t('fact.died'), p.deceased ? formatDate(p.deathDate) || t('date.unknown') : ''),
+        fact(t('fact.gender'), p.gender ? t(`gender.${p.gender}`) : '')),
+      p.hobbies.length ? h('div', { class: 'hobbies' }, h('h4', {}, t('hobbies')), h('div', { class: 'tags' }, p.hobbies.map((t) => h('span', { class: 'tag' }, t)))) : null,
+      p.bio ? h('div', { class: 'bio' }, h('h4', {}, t('story')), h('p', {}, p.bio)) : null),
 
     h('section', { class: 'family' },
-      section('Parents', parents.map((pid) => chip(pid, {
+      section(t('sec.parents'), parents.map((pid) => chip(pid, {
         sub: lifespan(fam.get(pid)),
-        onRemove: () => unlink(`Remove ${fullName(fam.get(pid))} as a parent of ${fullName(p)}? Both people stay in the tree.`, () => fam.removeParent(id, pid)),
+        onRemove: () => unlink(t('confirm.removeParent', { parent: fullName(fam.get(pid)), child: fullName(p) }), () => fam.removeParent(id, pid)),
       }))),
-      section('Partners', [
+      section(t('sec.partners'), [
         ...partners.map(({ union, partnerId }) => chip(partnerId, {
           sub: lifespan(fam.get(partnerId)),
           extra: h('select', {
             class: 'status-select',
-            'aria-label': 'Relationship status',
+            'aria-label': t('status.label'),
             onchange: async (e) => { fam.updateUnion(union.id, { status: e.target.value }); await app.commit(); },
-          }, Object.entries(UNION_STATUSES).map(([v, label]) => h('option', { value: v, selected: v === union.status }, label))),
-          onRemove: () => unlink(`Remove the partnership between ${fullName(p)} and ${fullName(fam.get(partnerId))}? Their children stay linked to both.`, () => fam.removeUnion(union.id)),
+          }, Object.keys(UNION_STATUSES).map((v) => h('option', { value: v, selected: v === union.status }, t(`status.${v}`)))),
+          onRemove: () => unlink(t('confirm.removeUnion', { a: fullName(p), b: fullName(fam.get(partnerId)) }), () => fam.removeUnion(union.id)),
         })),
-        ...[...coParents].map((pid) => chip(pid, { sub: 'Co-parent' })),
+        ...[...coParents].map((pid) => chip(pid, { sub: t('coparent') })),
       ]),
-      section('Siblings', sibs.map((s) => chip(s.id, { sub: [s.half ? 'Half-sibling' : '', lifespan(fam.get(s.id))].filter(Boolean).join(' · ') }))),
-      section('Children', kids.map((k) => chip(k, {
+      section(t('sec.siblings'), sibs.map((s) => chip(s.id, { sub: [s.half ? t('halfSibling') : '', lifespan(fam.get(s.id))].filter(Boolean).join(' · ') }))),
+      section(t('sec.children'), kids.map((k) => chip(k, {
         sub: lifespan(fam.get(k)),
-        onRemove: () => unlink(`Remove ${fullName(fam.get(k))} as a child of ${fullName(p)}? Both people stay in the tree.`, () => fam.removeParent(k, id)),
+        onRemove: () => unlink(t('confirm.removeChild', { child: fullName(fam.get(k)), parent: fullName(p) }), () => fam.removeParent(k, id)),
       }))),
-      !parents.length && !partners.length && !kids.length && !sibs.length ? h('p', { class: 'muted' }, 'No family connections yet.') : null),
+      !parents.length && !partners.length && !kids.length && !sibs.length ? h('p', { class: 'muted' }, t('noFamily')) : null),
 
     h('section', { class: 'add-rel' },
-      h('h4', {}, 'Add family'),
+      h('h4', {}, t('addFamily')),
       h('div', { class: 'btn-row' },
-        addBtn('Parent', 'parent', parents.length >= 2 ? 'Already has two parents' : null),
-        addBtn('Partner', 'partner'),
-        addBtn('Child', 'child'),
-        addBtn('Sibling', 'sibling', parents.length ? null : 'Add a parent first — siblings are linked through shared parents')),
-      h('button', { class: 'btn link-btn', onclick: () => openLinkDialog(app, id) }, 'Connect to someone already in the tree…')),
+        addBtn(t('rel.parent'), 'parent', parents.length >= 2 ? t('hasTwoParents') : null),
+        addBtn(t('rel.partner'), 'partner'),
+        addBtn(t('rel.child'), 'child'),
+        addBtn(t('rel.sibling'), 'sibling', parents.length ? null : t('needParent'))),
+      h('button', { class: 'btn link-btn', onclick: () => openLinkDialog(app, id) }, t('connectExisting'))),
 
     h('section', { class: 'danger-zone' },
       h('button', {
         class: 'btn danger-text',
         onclick: async () => {
-          if (!(await confirmDialog(`Delete ${fullName(p)}? Their photo, details and relationships will be removed. This can't be undone.`))) return;
+          if (!(await confirmDialog(t('confirm.delete', { name: fullName(p) })))) return;
           const next = parents[0] || partners[0]?.partnerId || kids[0] || sibs[0]?.id;
           fam.deletePerson(id);
           if (app.focusId === id) app.focusId = next || null;
@@ -136,7 +137,7 @@ export function showPanel(app, id) {
           await app.commit();
           hidePanel(app);
         },
-      }, 'Delete person')),
+      }, t('deletePerson'))),
   );
 
   if (panel.dataset.id !== id) panel.scrollTop = 0;

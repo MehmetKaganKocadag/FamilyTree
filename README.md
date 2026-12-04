@@ -13,6 +13,9 @@ Then open http://localhost:8642 (ES modules don't load from `file://`).
 
 Data is stored in your browser (IndexedDB). Use **⋯ → Export backup** to save a `.json` copy.
 
+The UI is available in English and Turkish (picked from the browser language; switch with **⋯ → 🌐**).
+Turkish kinship terms follow the family side — amca/dayı, hala/teyze, babaanne/anneanne, yenge/enişte, ağabey/abla.
+
 ## How it works
 
 | File | What it does |

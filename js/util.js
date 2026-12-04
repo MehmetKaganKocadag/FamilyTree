@@ -1,3 +1,5 @@
+import { t, locale } from './i18n.js';
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 
 /** Small DOM builder: h('div', { class: 'x', onclick }, child, 'text', [more]) */
@@ -31,7 +33,7 @@ export function yearOf(s) {
 export function formatDate(s) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(s || '')) {
     const d = new Date(`${s}T00:00:00`);
-    if (!Number.isNaN(d.getTime())) return d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    if (!Number.isNaN(d.getTime())) return d.toLocaleDateString(locale(), { year: 'numeric', month: 'long', day: 'numeric' });
   }
   return s || '';
 }
@@ -40,12 +42,12 @@ export function lifespan(p) {
   const b = yearOf(p.birthDate);
   const d = yearOf(p.deathDate);
   if (b && d) return `${b} – ${d}`;
-  if (b) return p.deceased ? `${b} – ?` : `b. ${b}`;
-  if (d) return `d. ${d}`;
-  return p.deceased ? 'Deceased' : '';
+  if (b) return p.deceased ? `${b} – ?` : t('life.born', { y: b });
+  if (d) return t('life.died', { y: d });
+  return p.deceased ? t('deceased') : '';
 }
 
-export const fullName = (p) => [p?.firstName, p?.lastName].filter(Boolean).join(' ') || 'Unnamed';
+export const fullName = (p) => [p?.firstName, p?.lastName].filter(Boolean).join(' ') || t('unnamed');
 
 export function initials(p) {
   const s = [p.firstName, p.lastName].filter(Boolean).map((w) => w.trim()[0]).join('');
@@ -83,7 +85,7 @@ export function resizeImage(file, max = 400) {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('That file could not be read as an image.'));
+      reject(new Error(t('image.bad')));
     };
     img.src = url;
   });
@@ -91,7 +93,7 @@ export function resizeImage(file, max = 400) {
 
 export function joinList(items) {
   if (items.length <= 1) return items.join('');
-  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+  return `${items.slice(0, -1).join(', ')} ${t('and')} ${items[items.length - 1]}`;
 }
 
 let toastTimer;
