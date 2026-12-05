@@ -116,6 +116,8 @@ export function showPanel(app, id) {
       }))),
       !parents.length && !partners.length && !kids.length && !sibs.length ? h('p', { class: 'muted' }, t('noFamily')) : null),
 
+    statsSection(app, id, chip),
+
     h('section', { class: 'add-rel' },
       h('h4', {}, t('addFamily')),
       h('div', { class: 'btn-row' },
@@ -144,4 +146,40 @@ export function showPanel(app, id) {
   panel.dataset.id = id;
   panel.classList.add('open');
   document.body.classList.add('panel-open');
+}
+
+/** Counts of close relatives; each tile opens the list of those people. */
+function statsSection(app, id, chip) {
+  const { fam } = app;
+  const sibs = fam.siblingsOf(id);
+  const half = sibs.filter((s) => s.half).length;
+  const groups = [
+    { key: 'siblings', ids: sibs.map((s) => s.id), note: half ? t('stat.half', { n: half }) : '' },
+    { key: 'cousins1', ids: fam.cousinsOf(id, 1) },
+    { key: 'cousins2', ids: fam.cousinsOf(id, 2) },
+  ];
+  const list = h('ul', { class: 'chips stat-list' });
+  let open = null;
+  const tiles = groups.map((g) => {
+    const tile = h('button', {
+      class: 'stat',
+      type: 'button',
+      disabled: !g.ids.length,
+      'aria-expanded': 'false',
+      onclick: () => {
+        open = open === g.key ? null : g.key;
+        for (const el of tiles) el.setAttribute('aria-expanded', String(el === tile && open === g.key));
+        list.replaceChildren(...(open ? g.ids.map((pid) => chip(pid, { sub: lifespan(fam.get(pid)) })) : []));
+      },
+    },
+    h('span', { class: 'stat-num' }, g.ids.length),
+    h('span', { class: 'stat-label' }, t(`stat.${g.key}`)),
+    g.note && h('span', { class: 'stat-note' }, g.note));
+    return tile;
+  });
+  return h('section', { class: 'stats' },
+    h('h4', {}, t('stats')),
+    h('div', { class: 'stat-grid' }, tiles),
+    list,
+    h('p', { class: 'stat-hint muted' }, t('stat.hint')));
 }
