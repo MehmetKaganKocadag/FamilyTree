@@ -116,6 +116,36 @@ export class Family {
     return false;
   }
 
+  /** Everyone exactly `n` generations above (`up`) or below `id`. */
+  generationAt(id, n, up = true) {
+    let level = new Set([id]);
+    for (let i = 0; i < n; i++) {
+      const next = new Set();
+      for (const x of level) for (const y of up ? this.parentsOf(x) : this.kids.get(x) || []) next.add(y);
+      level = next;
+    }
+    return level;
+  }
+
+  /**
+   * Cousins of a given degree (1 = first cousins, 2 = second cousins): people whose
+   * closest shared ancestor is degree+1 generations up on both sides. Someone related
+   * more closely (a sibling, or a first cousin when counting second cousins) is left out.
+   */
+  cousinsOf(id, degree) {
+    const up = degree + 1;
+    const mine = [];
+    for (let j = 1; j <= up; j++) mine[j] = this.generationAt(id, j);
+    const found = new Set();
+    for (const anc of mine[up]) for (const x of this.generationAt(anc, up, false)) found.add(x);
+    found.delete(id);
+    const closer = (x) => {
+      for (let j = 1; j < up; j++) for (const a of this.generationAt(x, j)) if (mine[j].has(a)) return true;
+      return false;
+    };
+    return this.sortByBirth([...found].filter((x) => !closer(x)));
+  }
+
   // ---------- validation ----------
   canAddParent(childId, parentId) {
     const c = this.get(childId);
